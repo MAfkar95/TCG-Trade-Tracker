@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="ms" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCG Trade Tracker - Jual Beli Kad Game</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        darkbg: '#0f172a',
+                        darkcard: '#1e293b',
+                        darkborder: '#334155',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b1120;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .lot-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+        }
+        .lot-card:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Navigation / Header -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 overflow-hidden">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/20">
+                    <i class="fa-solid fa-layer-group text-white text-lg"></i>
+                </div>
+                <div class="truncate">
+                    <h1 id="displayMainTitle" class="text-lg sm:text-xl font-bold text-white truncate">TCG Trade Tracker</h1>
+                    <p class="text-xs text-slate-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span id="displayUsername">Admin</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-3 shrink-0 flex-wrap justify-end">
+                <!-- Sync Status Indicator -->
+                <button onclick="openSettingsModal()" id="syncStatusBtn" class="hidden sm:flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800/80 border border-slate-700 text-[11px] font-medium text-slate-300 hover:bg-slate-700 transition" title="Status Google Sheet">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span id="syncText" data-i18n="localMode">Lokal</span>
+                </button>
+
+                <!-- Language Toggle -->
+                <button onclick="toggleLanguage()" class="px-2.5 sm:px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-slate-200 transition flex items-center gap-1.5 sm:gap-2">
+                    <i class="fa-solid fa-globe text-indigo-400"></i>
+                    <span id="langBadge" class="hidden sm:inline">BM / EN</span>
+                </button>
+
+                <!-- Settings Button -->
+                <button onclick="openSettingsModal()" class="px-2.5 sm:px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-slate-200 transition flex items-center gap-1.5 sm:gap-2">
+                    <i class="fa-solid fa-gear text-slate-300"></i>
+                    <span class="hidden sm:inline" data-i18n="settings">Tetapan</span>
+                </button>
+
+                <!-- Add Lot Button -->
+                <button onclick="openLotModal()" class="px-3 sm:px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-semibold text-white transition shadow-lg shadow-indigo-600/20 flex items-center gap-1.5 sm:gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span data-i18n="addLot">Tambah Lot</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Overall Summary Section -->
+        <section>
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-chart-pie text-indigo-400"></i>
+                <span data-i18n="overallSummary">Ringkasan Keseluruhan</span>
+            </h2>
+            <div class="space-y-3">
+                <!-- Row 1: Total Purchased & Total Sold -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                        <span class="text-xs text-slate-400 font-medium" data-i18n="totalPurchased">Jumlah Belian</span>
+                        <div id="sumPurchased" class="text-lg sm:text-xl font-bold mt-1 text-white">RM 0.00</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                        <span class="text-xs text-slate-400 font-medium" data-i18n="totalSold">Jumlah Jualan</span>
+                        <div id="sumSold" class="text-lg sm:text-xl font-bold mt-1 text-sky-400">RM 0.00</div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Profit & Loss & Total Lots (Closed / Total) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                        <span class="text-xs text-slate-400 font-medium" data-i18n="profitLoss">Untung & Rugi</span>
+                        <div id="sumProfit" class="text-lg sm:text-xl font-bold mt-1 text-emerald-400">RM 0.00</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                        <span class="text-xs text-slate-400 font-medium" data-i18n="totalLotsLabel">Jumlah Lot</span>
+                        <div class="flex flex-wrap items-center gap-2 mt-2">
+                            <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 text-xs font-medium">
+                                <span data-i18n="lotProfitLabel">Untung</span>: <strong id="sumClosedProfit" class="text-sm ml-0.5">0</strong>
+                            </span>
+                            <span class="px-2.5 py-1 rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/20 text-xs font-medium">
+                                <span data-i18n="lotLossLabel">Rugi</span>: <strong id="sumClosedLoss" class="text-sm ml-0.5">0</strong>
+                            </span>
+                            <span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/20 text-xs font-medium">
+                                <span data-i18n="lotPendingBELabel">Belum Balik Modal</span>: <strong id="sumPendingBE" class="text-sm ml-0.5">0</strong>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 3: Total Card Bought, Sold & In Stock -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                        <span class="text-xs text-slate-400 font-medium" data-i18n="totalCardPurchase">Jumlah Kad Dibeli</span>
+                        <div id="sumCardsBought" class="text-lg sm:text-xl font-bold mt-1 text-slate-200">0</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                        <span class="text-xs text-slate-400 font-medium" data-i18n="totalCardSold">Jumlah Kad Dijual</span>
+                        <div id="sumCardsSold" class="text-lg sm:text-xl font-bold mt-1 text-indigo-400">0</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+                        <span class="text-xs text-slate-400 font-medium" data-i18n="totalCardStock">Baki Kad (Stok)</span>
+                        <div id="sumCardsStock" class="text-lg sm:text-xl font-bold mt-1 text-purple-400">0</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sorting & Controls Bar -->
+        <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-medium text-slate-400 mr-1" data-i18n="sortBy">Susun / Tapis:</span>
+                
+                <button id="sortAll" onclick="setSort('all')" class="sort-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-indigo-500 bg-indigo-600/20 text-indigo-300">
+                    <span data-i18n="all">Semua (All)</span>
+                </button>
+                
+                <button id="sortProfit" onclick="setSort('profit')" class="sort-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 flex items-center gap-1.5">
+                    <span data-i18n="profit">Untung (Profit)</span>
+                    <i id="iconProfit" class="fa-solid fa-sort text-[10px] opacity-60"></i>
+                </button>
+                
+                <button id="sortPurchase" onclick="setSort('purchase')" class="sort-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 flex items-center gap-1.5">
+                    <span data-i18n="purchase">Belian (Purchase)</span>
+                    <i id="iconPurchase" class="fa-solid fa-sort text-[10px] opacity-60"></i>
+                </button>
+                
+                <button id="sortClosed" onclick="setSort('closed')" class="sort-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
+                    <span data-i18n="closed">Selesai (Closed)</span>
+                </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
+                <!-- Search Input -->
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        oninput="handleSearch(this.value)" 
+                        data-i18n-placeholder="searchPlaceholder"
+                        placeholder="Cari lot, aplikasi, pembeli..." 
+                        class="w-full bg-slate-800 border border-slate-700 rounded-lg pl-8 pr-8 py-1.5 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition"
+                    >
+                    <button 
+                        id="clearSearchBtn" 
+                        onclick="clearSearch()" 
+                        class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
+                        title="Padam carian"
+                    >
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+
+                <div class="text-xs text-slate-400 flex items-center gap-2 shrink-0">
+                    <i class="fa-solid fa-circle-info text-indigo-400"></i>
+                    <span data-i18n="lotHint">Klik 1x untuk buka butiran. Double-click mana-mana kawasan lot untuk kecil/besarkan.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Lots Grid (5 Lots per Row on Desktop) -->
+        <section>
+            <div id="lotsContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 items-start">
+                <!-- Lots rendered dynamically via JS -->
+            </div>
+            
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden flex-col items-center justify-center py-16 text-center bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl">
+                <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mb-4">
+                    <i class="fa-solid fa-box-open text-2xl text-slate-500"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-300" data-i18n="noLotsTitle">Tiada lot dijumpai</h3>
+                <p class="text-sm text-slate-500 mt-1" data-i18n="noLotsDesc">Klik butang "Tambah Lot" untuk mula merekod jual beli kad anda.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL: Add / Edit Lot -->
+    <div id="lotModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 id="lotModalTitle" class="text-lg font-bold text-white" data-i18n="addLot">Tambah Lot Belian</h3>
+                <button onclick="closeModal('lotModal')" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="lotForm" onsubmit="saveLot(event)" class="p-6 space-y-4">
+                <input type="hidden" id="lotId">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lotName">Nama Lot / Penjual</label>
+                    <input type="text" id="lotName" required placeholder="cth: Ali - Koleksi Pokemon" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="date">Tarikh</label>
+                        <input type="date" id="lotDate" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="platform">Aplikasi / Platform</label>
+                        <input type="text" id="lotApp" placeholder="cth: Carousell, FB" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="totalCost">Jumlah Kos (RM)</label>
+                        <input type="number" step="0.01" min="0" id="lotCost" required placeholder="0.00" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="totalCards">Jumlah Kad (keping)</label>
+                        <input type="number" min="1" id="lotCards" required placeholder="10" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="notes">Nota</label>
+                    <textarea id="lotNotes" rows="2" placeholder="Maklumat tambahan..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('lotModal')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-300 transition" data-i18n="cancel">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white transition" data-i18n="save">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Add Buyer / Sale -->
+    <div id="saleModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white" data-i18n="addBuyer">Tambah Rekod Pembeli</h3>
+                <button onclick="closeModal('saleModal')" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="saleForm" onsubmit="saveSale(event)" class="p-6 space-y-4">
+                <input type="hidden" id="saleLotId">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="buyerName">Nama Pembeli</label>
+                    <input type="text" id="buyerName" required placeholder="cth: Abu" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="salePrice">Harga Jualan (RM)</label>
+                        <input type="number" step="0.01" min="0" id="salePrice" required placeholder="0.00" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="cardsSoldQty">Kuantiti Kad</label>
+                        <input type="number" min="1" id="saleCards" required placeholder="1" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="date">Tarikh</label>
+                    <input type="date" id="saleDate" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="notes">Nota Kad (cth: Charizard V)</label>
+                    <input type="text" id="saleNote" placeholder="Nama kad atau nota..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('saleModal')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-300 transition" data-i18n="cancel">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white transition" data-i18n="save">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Settings (Edit Main Title, Username, Password) -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white" data-i18n="settingsTitle">Tetapan Akaun & Tajuk</h3>
+                <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form onsubmit="saveSettings(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="mainTitle">Tajuk Utama Website</label>
+                    <input type="text" id="settingTitle" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="username">Nama Pengguna (Username)</label>
+                    <input type="text" id="settingUsername" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="password">Kata Laluan Baru (Password)</label>
+                    <div class="relative">
+                        <input type="password" id="settingPassword" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 pr-10">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-2.5 text-slate-400 hover:text-white">
+                            <i id="pwEyeIcon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="border-t border-slate-800 pt-3">
+                    <label class="block text-xs font-medium text-indigo-300 mb-1" data-i18n="sheetUrlLabel">URL Google Apps Script (Web App)</label>
+                    <input type="url" id="settingSheetUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    <p class="text-[10px] text-slate-400 mt-1" data-i18n="sheetUrlHint">Tampal URL Web App dari Google Sheet untuk simpan & sync data secara automatik di semua peranti.</p>
+                    
+                    <!-- Test Connection Status Result -->
+                    <div id="testConnectionResult" class="hidden mt-2 text-[11px] px-2.5 py-1.5 rounded-lg border"></div>
+
+                    <!-- Quick Actions inside Settings: Test, Export, Copy URL -->
+                    <div class="grid grid-cols-3 gap-2 mt-3">
+                        <button type="button" onclick="testGoogleSheetConnection()" class="px-2.5 py-2 rounded-lg bg-indigo-900/60 hover:bg-indigo-800 border border-indigo-500/40 text-[11px] font-medium text-indigo-200 transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-plug-circle-check"></i>
+                            <span data-i18n="testConn">Uji</span>
+                        </button>
+                        <button type="button" onclick="exportToExcel()" class="px-2.5 py-2 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 border border-emerald-500/40 text-[11px] font-medium text-white transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span data-i18n="exportExcel">Eksport</span>
+                        </button>
+                        <button type="button" onclick="copyShareUrl()" class="px-2.5 py-2 rounded-lg bg-sky-700/80 hover:bg-sky-600 border border-sky-500/40 text-[11px] font-medium text-white transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-link"></i>
+                            <span data-i18n="copyUrl">Salin URL</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
+                    <button type="button" onclick="syncFromGoogleSheet(true)" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-sky-300 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span data-i18n="syncNow">Tarik Data</span>
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeModal('settingsModal')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-300 transition" data-i18n="cancel">Batal</button>
+                        <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white transition" data-i18n="saveChanges">Simpan Perubahan</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Toast Message Box -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-xl items-center gap-3 text-sm font-medium">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage">Berjaya disimpan!</span>
+    </div>
+
+    <script>
+        // --- TRANSLATIONS (BM & EN) ---
+        const translations = {
+            ms: {
+                settings: "Tetapan",
+                addLot: "Tambah Lot",
+                overallSummary: "Ringkasan Keseluruhan",
+                profitLoss: "Untung & Rugi",
+                totalPurchased: "Jumlah Belian",
+                totalSold: "Jumlah Jualan",
+                totalLotsLabel: "Jumlah Lot",
+                lotProfitLabel: "Untung",
+                lotLossLabel: "Rugi",
+                lotPendingBELabel: "Belum Balik Modal",
+                totalCardPurchase: "Jumlah Kad Dibeli",
+                totalCardSold: "Jumlah Kad Dijual",
+                totalCardStock: "Baki Kad (Stok)",
+                sortBy: "Susun / Tapis:",
+                all: "Semua",
+                profit: "Untung",
+                purchase: "Belian",
+                closed: "Selesai",
+                searchPlaceholder: "Cari lot, aplikasi, pembeli...",
+                lotHint: "Klik 1x untuk buka butiran. Double-click mana-mana kawasan lot untuk kecil/besarkan.",
+                noLotsTitle: "Tiada lot dijumpai",
+                noLotsDesc: "Klik butang \"Tambah Lot\" untuk mula merekod jual beli kad anda.",
+                lotName: "Nama Lot / Penjual",
+                date: "Tarikh",
+                platform: "Aplikasi",
+                totalCost: "Jumlah Kos (RM)",
+                totalCards: "Jumlah Kad",
+                notes: "Nota",
+                cancel: "Batal",
+                save: "Simpan",
+                addBuyer: "Tambah Pembeli",
+                buyerName: "Nama Pembeli",
+                salePrice: "Harga Jualan (RM)",
+                cardsSoldQty: "Kuantiti Kad",
+                settingsTitle: "Tetapan Akaun & Tajuk",
+                mainTitle: "Tajuk Utama Website",
+                username: "Nama Pengguna (Username)",
+                password: "Kata Laluan (Password)",
+                saveChanges: "Simpan Perubahan",
+                buyersList: "Senarai Pembeli",
+                noBuyers: "Belum ada jualan direkodkan.",
+                costLabel: "Kos:",
+                soldLabel: "Jualan:",
+                stockLabel: "Stok Kad:",
+                closedBadge: "SELESAI",
+                ongoingBadge: "BERJALAN",
+                deleteLotConfirm: "Padam lot ini?",
+                savedToast: "Berjaya disimpan!",
+                deletedToast: "Rekod dipadam.",
+                exceedStockToast: "Kuantiti kad melebihi baki stok! Baki:",
+                localMode: "Lokal",
+                syncing: "Menyimpan...",
+                synced: "Tersync",
+                syncError: "Ralat Sync",
+                exportExcel: "Eksport",
+                copyUrl: "Salin URL",
+                sheetUrlLabel: "URL Google Apps Script (Web App)",
+                sheetUrlHint: "Tampal URL Web App dari Google Sheet untuk simpan & sync data secara automatik di semua peranti.",
+                syncNow: "Tarik Data",
+                urlCopied: "URL kongsi telah disalin!",
+                exportedToast: "Fail Excel (CSV) berjaya dimuat turun!",
+                pulledToast: "Data terkini dari Google Sheet dimuatkan!",
+                testConn: "Uji",
+                testingConn: "Sedang menguji sambungan...",
+                testSuccess: "Berjaya! Sambungan Google Sheet aktif.",
+                testFailed: "Gagal menyambung. Semak URL /exec & tetapan 'Anyone'.",
+                testNoUrl: "Sila masukkan URL Web App terlebih dahulu."
+            },
+            en: {
+                settings: "Settings",
+                addLot: "Add Lot",
+                overallSummary: "Overall Summary",
+                profitLoss: "Profit & Loss",
+                totalPurchased: "Total Purchased",
+                totalSold: "Total Sold",
+                totalLotsLabel: "Total Lots",
+                lotProfitLabel: "Profit",
+                lotLossLabel: "Loss",
+                lotPendingBELabel: "Pending Break-Even",
+                totalCardPurchase: "Total Cards Bought",
+                totalCardSold: "Total Cards Sold",
+                totalCardStock: "Cards In Stock",
+                sortBy: "Sort / Filter:",
+                all: "All",
+                profit: "Profit",
+                purchase: "Purchase",
+                closed: "Closed",
+                searchPlaceholder: "Search lot, app, buyer...",
+                lotHint: "Single-click to open details. Double-click any area of the lot to expand/collapse.",
+                noLotsTitle: "No lots found",
+                noLotsDesc: "Click \"Add Lot\" button to start tracking your card trades.",
+                lotName: "Lot Name / Seller",
+                date: "Date",
+                platform: "App / Platform",
+                totalCost: "Total Cost (RM)",
+                totalCards: "Total Cards",
+                notes: "Notes",
+                cancel: "Cancel",
+                save: "Save",
+                addBuyer: "Add Buyer",
+                buyerName: "Buyer Name",
+                salePrice: "Sale Price (RM)",
+                cardsSoldQty: "Card Qty",
+                settingsTitle: "Account & Title Settings",
+                mainTitle: "Website Main Title",
+                username: "Username",
+                password: "Password",
+                saveChanges: "Save Changes",
+                buyersList: "Buyers List",
+                noBuyers: "No sales recorded yet.",
+                costLabel: "Cost:",
+                soldLabel: "Sold:",
+                stockLabel: "Stock:",
+                closedBadge: "CLOSED",
+                ongoingBadge: "ON GOING",
+                deleteLotConfirm: "Delete this lot?",
+                savedToast: "Saved successfully!",
+                deletedToast: "Record deleted.",
+                exceedStockToast: "Card quantity exceeds remaining stock! Left:",
+                localMode: "Local",
+                syncing: "Syncing...",
+                synced: "Synced",
+                syncError: "Sync Error",
+                exportExcel: "Export",
+                copyUrl: "Copy URL",
+                sheetUrlLabel: "Google Apps Script URL (Web App)",
+                sheetUrlHint: "Paste your Google Sheet Web App URL to auto-save and sync data across all devices.",
+                syncNow: "Pull Data",
+                urlCopied: "Share URL copied!",
+                exportedToast: "Excel (CSV) file downloaded!",
+                pulledToast: "Latest data pulled from Google Sheet!",
+                testConn: "Test",
+                testingConn: "Testing connection...",
+                testSuccess: "Success! Google Sheet connection is active.",
+                testFailed: "Connection failed. Check /exec URL & 'Anyone' access.",
+                testNoUrl: "Please enter the Web App URL first."
+            }
+        };
+
+        // --- STATE ---
+        const urlParams = new URLSearchParams(window.location.search);
+        const initialSheetUrl = urlParams.get('sheetUrl') || localStorage.getItem('tcg_sheet_url') || '';
+
+        let state = {
+            lang: localStorage.getItem('tcg_lang') || 'ms',
+            sheetUrl: initialSheetUrl,
+            settings: JSON.parse(localStorage.getItem('tcg_settings')) || {
+                mainTitle: 'TCG Trade Tracker',
+                username: 'Admin',
+                password: 'password123'
+            },
+            sortMode: 'all', // 'all', 'profit', 'purchase', 'closed'
+            sortDir: 'desc', // 'desc' (highest first) or 'asc' (lowest first)
+            searchQuery: '',
+            expandedLots: new Set(),
+            lots: JSON.parse(localStorage.getItem('tcg_lots')) || [
+                {
+                    id: '1',
+                    name: 'Lot Ali - Pokemon 151',
+                    date: '2026-12-10',
+                    app: 'Carousell',
+                    cost: 500.00,
+                    totalCards: 10,
+                    notes: 'Semua kad kondisi NM',
+                    sales: [
+                        { id: 's1', buyer: 'Hafiz', price: 320, cards: 5, date: '2026-12-12', note: 'Pikachu AR + 4' },
+                        { id: 's2', buyer: 'Siti', price: 290, cards: 5, date: '2026-12-14', note: 'Zapdos ex' }
+                    ]
+                },
+                {
+                    id: '2',
+                    name: 'Lot Ah Seng - One Piece',
+                    date: '2026-12-15',
+                    app: 'Facebook',
+                    cost: 800.00,
+                    totalCards: 8,
+                    notes: 'COD George Town',
+                    sales: [
+                        { id: 's3', buyer: 'Kevin', price: 450, cards: 4, date: '2026-12-16', note: 'Luffy Alt Art' }
+                    ]
+                },
+                {
+                    id: '3',
+                    name: 'Lot Ravi - Yu-Gi-Oh!',
+                    date: '2026-12-18',
+                    app: 'Shopee',
+                    cost: 300.00,
+                    totalCards: 15,
+                    notes: 'Vintage bulk lot',
+                    sales: [
+                        { id: 's4', buyer: 'Amir', price: 180, cards: 15, date: '2026-12-19', note: 'Jual borong semula' }
+                    ]
+                },
+                {
+                    id: '4',
+                    name: 'Lot Danial - MTG Modern',
+                    date: '2026-12-19',
+                    app: 'WhatsApp',
+                    cost: 1200.00,
+                    totalCards: 20,
+                    notes: 'Fetch lands bundle',
+                    sales: [
+                        { id: 's5', buyer: 'Zack', price: 1550, cards: 20, date: '2026-12-20', note: 'Ambil semua' }
+                    ]
+                },
+                {
+                    id: '5',
+                    name: 'Lot Chong - Weiss Schwarz',
+                    date: '2026-12-20',
+                    app: 'Carousell',
+                    cost: 420.00,
+                    totalCards: 6,
+                    notes: 'Menunggu pembeli SP',
+                    sales: []
+                }
+            ]
+        };
+
+        // --- HELPER FUNCTIONS ---
+        function setSyncStatus(status) {
+            const dot = document.getElementById('syncDot');
+            const text = document.getElementById('syncText');
+            const t = translations[state.lang];
+            if (!dot || !text) return;
+
+            if (!state.sheetUrl) {
+                dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+                text.textContent = t.localMode;
+                return;
+            }
+            if (status === 'syncing') {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                text.textContent = t.syncing;
+            } else if (status === 'synced') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = t.synced;
+            } else if (status === 'error') {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                text.textContent = t.syncError;
+            }
+        }
+
+        function saveData(skipCloud = false) {
+            localStorage.setItem('tcg_lots', JSON.stringify(state.lots));
+            localStorage.setItem('tcg_settings', JSON.stringify(state.settings));
+            localStorage.setItem('tcg_lang', state.lang);
+            localStorage.setItem('tcg_sheet_url', state.sheetUrl || '');
+            if (!skipCloud && state.sheetUrl) {
+                pushToGoogleSheet();
+            }
+        }
+
+        async function pushToGoogleSheet() {
+            if (!state.sheetUrl) return;
+            setSyncStatus('syncing');
+            try {
+                await fetch(state.sheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'save',
+                        lots: state.lots,
+                        settings: state.settings,
+                        updatedAt: new Date().toISOString()
+                    })
+                });
+                setSyncStatus('synced');
+            } catch (err) {
+                console.error('Push error:', err);
+                setSyncStatus('error');
+            }
+        }
+
+        async function syncFromGoogleSheet(showNotification = false) {
+            if (!state.sheetUrl) return;
+            setSyncStatus('syncing');
+            try {
+                const res = await fetch(`${state.sheetUrl}?action=get&_t=${Date.now()}`);
+                const data = await res.json();
+                if (data && Array.isArray(data.lots)) {
+                    state.lots = data.lots;
+                    if (data.settings) {
+                        state.settings = { ...state.settings, ...data.settings };
+                    }
+                    saveData(true);
+                    renderAll();
+                    setSyncStatus('synced');
+                    if (showNotification) showToast(translations[state.lang].pulledToast);
+                } else {
+                    setSyncStatus('error');
+                }
+            } catch (err) {
+                console.error('Pull error:', err);
+                setSyncStatus('error');
+            }
+        }
+
+        async function testGoogleSheetConnection() {
+            const urlInput = document.getElementById('settingSheetUrl').value.trim();
+            const resultEl = document.getElementById('testConnectionResult');
+            const t = translations[state.lang];
+
+            resultEl.classList.remove('hidden');
+            if (!urlInput) {
+                resultEl.className = 'mt-2 text-[11px] px-2.5 py-1.5 rounded-lg border border-amber-500/40 bg-amber-950/40 text-amber-300';
+                resultEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i>${t.testNoUrl}`;
+                return;
+            }
+
+            resultEl.className = 'mt-2 text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-600 bg-slate-800 text-slate-300';
+            resultEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>${t.testingConn}`;
+
+            try {
+                const res = await fetch(`${urlInput}?action=get&_t=${Date.now()}`);
+                const data = await res.json();
+                if (data && typeof data === 'object' && ('lots' in data)) {
+                    resultEl.className = 'mt-2 text-[11px] px-2.5 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/40 text-emerald-300';
+                    resultEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>${t.testSuccess}`;
+                    setSyncStatus('synced');
+                } else {
+                    throw new Error('Invalid JSON structure');
+                }
+            } catch (err) {
+                resultEl.className = 'mt-2 text-[11px] px-2.5 py-1.5 rounded-lg border border-rose-500/40 bg-rose-950/40 text-rose-300';
+                resultEl.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1"></i>${t.testFailed}`;
+                setSyncStatus('error');
+            }
+        }
+
+        function exportToExcel() {
+            const headers = [
+                'Lot ID', 'Nama Lot', 'Tarikh Belian', 'Aplikasi', 'Kos Belian (RM)',
+                'Jumlah Kad Dibeli', 'Nota Lot', 'Nama Pembeli', 'Tarikh Jualan',
+                'Harga Jualan (RM)', 'Kad Dijual', 'Nota Jualan'
+            ];
+            const rows = [headers];
+
+            state.lots.forEach(lot => {
+                if (!lot.sales || lot.sales.length === 0) {
+                    rows.push([
+                        lot.id, lot.name, lot.date, lot.app || '', lot.cost,
+                        lot.totalCards, lot.notes || '', '', '', '', '', ''
+                    ]);
+                } else {
+                    lot.sales.forEach(s => {
+                        rows.push([
+                            lot.id, lot.name, lot.date, lot.app || '', lot.cost,
+                            lot.totalCards, lot.notes || '', s.buyer, s.date,
+                            s.price, s.cards, s.note || ''
+                        ]);
+                    });
+                }
+            });
+
+            const csvContent = '\uFEFF' + rows.map(r =>
+                r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(',')
+            ).join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `TCG_Trade_Tracker_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(translations[state.lang].exportedToast);
+        }
+
+        function copyShareUrl() {
+            const baseUrl = window.location.href.split('?')[0];
+            const shareUrl = state.sheetUrl
+                ? `${baseUrl}?sheetUrl=${encodeURIComponent(state.sheetUrl)}`
+                : baseUrl;
+
+            const tempInput = document.createElement('textarea');
+            tempInput.value = shareUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(translations[state.lang].urlCopied);
+        }
+
+        function formatRM(num) {
+            return 'RM ' + Number(num).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2500);
+        }
+
+        function calcLotMetrics(lot) {
+            const totalSoldValue = lot.sales.reduce((sum, s) => sum + Number(s.price), 0);
+            const totalCardsSold = lot.sales.reduce((sum, s) => sum + Number(s.cards), 0);
+            const cardsInStock = Math.max(0, Number(lot.totalCards) - totalCardsSold);
+            const profit = totalSoldValue - Number(lot.cost);
+            const isClosed = cardsInStock === 0;
+            return { totalSoldValue, totalCardsSold, cardsInStock, profit, isClosed };
+        }
+
+        // --- LANGUAGE ---
+        function toggleLanguage() {
+            state.lang = state.lang === 'ms' ? 'en' : 'ms';
+            saveData();
+            applyLanguage();
+            renderAll();
+        }
+
+        function applyLanguage() {
+            const t = translations[state.lang];
+            document.getElementById('langBadge').textContent = state.lang === 'ms' ? 'BM → EN' : 'EN → BM';
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (t[key]) el.textContent = t[key];
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (t[key]) el.setAttribute('placeholder', t[key]);
+            });
+        }
+
+        // --- SEARCH ---
+        function handleSearch(value) {
+            state.searchQuery = value.trim().toLowerCase();
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (state.searchQuery.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderLots();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('searchInput');
+            input.value = '';
+            handleSearch('');
+            input.focus();
+        }
+
+        // --- SORTING ---
+        function setSort(mode) {
+            if (mode === state.sortMode && (mode === 'profit' || mode === 'purchase')) {
+                // Toggle direction if clicked again
+                state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+            } else {
+                state.sortMode = mode;
+                state.sortDir = 'desc'; // Default highest first
+            }
+            updateSortButtonsUI();
+            renderLots();
+        }
+
+        function updateSortButtonsUI() {
+            document.querySelectorAll('.sort-btn').forEach(btn => {
+                btn.className = 'sort-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 flex items-center gap-1.5';
+            });
+            document.getElementById('iconProfit').className = 'fa-solid fa-sort text-[10px] opacity-60';
+            document.getElementById('iconPurchase').className = 'fa-solid fa-sort text-[10px] opacity-60';
+
+            const activeBtn = document.getElementById('sort' + state.sortMode.charAt(0).toUpperCase() + state.sortMode.slice(1));
+            if (activeBtn) {
+                activeBtn.className = 'sort-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-indigo-500 bg-indigo-600/20 text-indigo-300 flex items-center gap-1.5';
+            }
+
+            if (state.sortMode === 'profit') {
+                document.getElementById('iconProfit').className = state.sortDir === 'desc' ? 'fa-solid fa-sort-down text-xs' : 'fa-solid fa-sort-up text-xs';
+            } else if (state.sortMode === 'purchase') {
+                document.getElementById('iconPurchase').className = state.sortDir === 'desc' ? 'fa-solid fa-sort-down text-xs' : 'fa-solid fa-sort-up text-xs';
+            }
+        }
+
+        // --- RENDERING ---
+        function renderAll() {
+            document.getElementById('displayMainTitle').textContent = state.settings.mainTitle;
+            document.getElementById('displayUsername').textContent = state.settings.username;
+            renderSummary();
+            renderLots();
+        }
+
+        function renderSummary() {
+            let totalPurchased = 0;
+            let totalSold = 0;
+            let totalCardsBought = 0;
+            let totalCardsSold = 0;
+            let closedCount = 0;
+            let closedProfitCount = 0;
+            let closedLossCount = 0;
+            let pendingBreakEvenCount = 0;
+
+            state.lots.forEach(lot => {
+                const m = calcLotMetrics(lot);
+                totalPurchased += Number(lot.cost);
+                totalSold += m.totalSoldValue;
+                totalCardsBought += Number(lot.totalCards);
+                totalCardsSold += m.totalCardsSold;
+                if (m.isClosed) {
+                    closedCount++;
+                    if (m.profit >= 0) {
+                        closedProfitCount++;
+                    } else {
+                        closedLossCount++;
+                    }
+                } else {
+                    if (m.profit < 0) {
+                        pendingBreakEvenCount++;
+                    }
+                }
+            });
+
+            const totalLotsCount = state.lots.length;
+            const totalProfit = totalSold - totalPurchased;
+            const totalStock = Math.max(0, totalCardsBought - totalCardsSold);
+
+            const profitEl = document.getElementById('sumProfit');
+            profitEl.textContent = (totalProfit >= 0 ? '+' : '') + formatRM(totalProfit);
+            profitEl.className = `text-lg sm:text-xl font-bold mt-1 ${totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            document.getElementById('sumPurchased').textContent = formatRM(totalPurchased);
+            document.getElementById('sumSold').textContent = formatRM(totalSold);
+            document.getElementById('sumClosedProfit').textContent = closedProfitCount;
+            document.getElementById('sumClosedLoss').textContent = closedLossCount;
+            document.getElementById('sumPendingBE').textContent = pendingBreakEvenCount;
+            document.getElementById('sumCardsBought').textContent = totalCardsBought;
+            document.getElementById('sumCardsSold').textContent = totalCardsSold;
+            document.getElementById('sumCardsStock').textContent = totalStock;
+        }
+
+        function toggleLotExpand(lotId, event) {
+            // Prevent toggling when clicking inner buttons
+            if (event && event.target.closest('button')) return;
+            if (!state.expandedLots.has(lotId)) {
+                state.expandedLots.clear();
+                state.expandedLots.add(lotId);
+                renderLots();
+            }
+        }
+
+        function minimizeLot(lotId, event) {
+            // Prevent minimizing when double-clicking inner buttons or inputs
+            if (event && event.target.closest('button, input, textarea')) return;
+            if (state.expandedLots.has(lotId)) {
+                state.expandedLots.delete(lotId);
+                renderLots();
+            }
+        }
+
+        function renderLots() {
+            const container = document.getElementById('lotsContainer');
+            const emptyState = document.getElementById('emptyState');
+            const t = translations[state.lang];
+
+            let list = [...state.lots];
+
+            // Filter by Search Query (lot name, app, notes, buyer names)
+            if (state.searchQuery) {
+                const q = state.searchQuery;
+                list = list.filter(lot => {
+                    const matchName = (lot.name || '').toLowerCase().includes(q);
+                    const matchApp = (lot.app || '').toLowerCase().includes(q);
+                    const matchNotes = (lot.notes || '').toLowerCase().includes(q);
+                    const matchBuyer = (lot.sales || []).some(s =>
+                        (s.buyer || '').toLowerCase().includes(q) ||
+                        (s.note || '').toLowerCase().includes(q)
+                    );
+                    return matchName || matchApp || matchNotes || matchBuyer;
+                });
+            }
+
+            // Filter Closed
+            if (state.sortMode === 'closed') {
+                list = list.filter(lot => calcLotMetrics(lot).isClosed);
+            }
+
+            // Sort
+            if (state.sortMode === 'profit') {
+                list.sort((a, b) => {
+                    const pa = calcLotMetrics(a).profit;
+                    const pb = calcLotMetrics(b).profit;
+                    return state.sortDir === 'desc' ? pb - pa : pa - pb;
+                });
+            } else if (state.sortMode === 'purchase') {
+                list.sort((a, b) => {
+                    return state.sortDir === 'desc' ? b.cost - a.cost : a.cost - b.cost;
+                });
+            }
+
+            if (list.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            container.innerHTML = list.map(lot => {
+                const m = calcLotMetrics(lot);
+                const isExpanded = state.expandedLots.has(lot.id);
+                const isProfit = m.profit >= 0;
+
+                // Green for profit, Red for loss
+                const cardBorder = isProfit ? 'border-emerald-500/40 hover:border-emerald-400' : 'border-rose-500/40 hover:border-rose-400';
+                const cardBg = isProfit ? 'bg-emerald-950/20' : 'bg-rose-950/20';
+                const profitColor = isProfit ? 'text-emerald-400' : 'text-rose-400';
+                const profitBadgeBg = isProfit ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+                const expandSpan = isExpanded ? 'sm:col-span-2 lg:col-span-3' : '';
+
+                return `
+                    <div 
+                        class="lot-card rounded-2xl border ${cardBorder} ${cardBg} ${expandSpan} backdrop-blur-sm overflow-hidden shadow-lg cursor-pointer"
+                        onclick="toggleLotExpand('${lot.id}', event)"
+                        ondblclick="minimizeLot('${lot.id}', event)"
+                    >
+                        <!-- Minimalist Card Header (Always Visible: Name & Profit/Loss) -->
+                        <div class="p-4 flex flex-col gap-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="font-bold text-white text-sm leading-snug line-clamp-2">${escapeHtml(lot.name)}</h3>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${m.isClosed ? 'bg-slate-700 text-slate-300' : 'bg-amber-500/20 text-amber-300'}">
+                                    ${m.isClosed ? t.closedBadge : t.ongoingBadge}
+                                </span>
+                            </div>
+                            
+                            <div class="flex items-center justify-between mt-1">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${profitBadgeBg}">
+                                    ${isProfit ? '+' : ''}${formatRM(m.profit)}
+                                </span>
+                                <span class="text-xs text-slate-400 flex items-center gap-1">
+                                    <i class="fa-solid fa-chevron-${isExpanded ? 'up' : 'down'} text-[10px]"></i>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Expanded Details -->
+                        ${isExpanded ? `
+                        <div class="border-t border-slate-800/80 bg-slate-900/80 p-4 space-y-3 cursor-default" onclick="event.stopPropagation()">
+                            <!-- Lot Info Grid -->
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <div class="bg-slate-800/60 p-2 rounded-lg">
+                                    <span class="text-slate-400 block text-[10px]">${t.costLabel}</span>
+                                    <span class="font-semibold text-white">${formatRM(lot.cost)}</span>
+                                </div>
+                                <div class="bg-slate-800/60 p-2 rounded-lg">
+                                    <span class="text-slate-400 block text-[10px]">${t.soldLabel}</span>
+                                    <span class="font-semibold text-sky-400">${formatRM(m.totalSoldValue)}</span>
+                                </div>
+                                <div class="bg-slate-800/60 p-2 rounded-lg">
+                                    <span class="text-slate-400 block text-[10px]">${t.stockLabel}</span>
+                                    <span class="font-semibold text-purple-300">${m.cardsInStock} / ${lot.totalCards}</span>
+                                </div>
+                                <div class="bg-slate-800/60 p-2 rounded-lg">
+                                    <span class="text-slate-400 block text-[10px]">${t.platform}</span>
+                                    <span class="font-semibold text-slate-200 truncate block">${escapeHtml(lot.app || '-')}</span>
+                                </div>
+                            </div>
+
+                            <div class="text-[11px] text-slate-400 flex items-center justify-between">
+                                <span><i class="fa-regular fa-calendar mr-1"></i>${lot.date}</span>
+                            </div>
+
+                            ${lot.notes ? `<p class="text-[11px] text-slate-300 bg-slate-800/40 p-2 rounded-lg italic">"${escapeHtml(lot.notes)}"</p>` : ''}
+
+                            <!-- Buyers Section -->
+                            <div class="pt-1">
+                                <div class="flex items-center justify-between mb-2">
+                                    <h4 class="text-xs font-semibold text-slate-300">${t.buyersList} (${lot.sales.length})</h4>
+                                    <button onclick="openSaleModal('${lot.id}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-semibold transition flex items-center gap-1">
+                                        <i class="fa-solid fa-plus"></i> ${t.addBuyer}
+                                    </button>
+                                </div>
+
+                                ${lot.sales.length === 0 ? `
+                                    <p class="text-[11px] text-slate-500 text-center py-2">${t.noBuyers}</p>
+                                ` : `
+                                    <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                                        ${lot.sales.map(s => `
+                                            <div class="bg-slate-800/70 border border-slate-700/50 rounded-lg p-2 flex items-center justify-between gap-2 text-[11px]">
+                                                <div class="min-w-0">
+                                                    <div class="font-semibold text-white truncate">${escapeHtml(s.buyer)} <span class="text-slate-400 font-normal">(${s.cards}x)</span></div>
+                                                    <div class="text-[10px] text-slate-400 truncate">${s.date} ${s.note ? '• ' + escapeHtml(s.note) : ''}</div>
+                                                </div>
+                                                <div class="flex items-center gap-2 shrink-0">
+                                                    <span class="font-bold text-emerald-400">${formatRM(s.price)}</span>
+                                                    <button onclick="deleteSale('${lot.id}', '${s.id}')" class="text-slate-500 hover:text-rose-400 transition">
+                                                        <i class="fa-solid fa-trash text-[10px]"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                `}
+                            </div>
+
+                            <!-- Lot Actions -->
+                            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800/80">
+                                <button onclick="editLot('${lot.id}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition">
+                                    <i class="fa-solid fa-pen mr-1"></i>Edit
+                                </button>
+                                <button onclick="deleteLot('${lot.id}')" class="px-2.5 py-1 rounded bg-rose-950/60 hover:bg-rose-900 text-rose-300 text-[11px] transition">
+                                    <i class="fa-solid fa-trash mr-1"></i>Padam
+                                </button>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // --- MODALS ---
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Lot CRUD
+        function openLotModal() {
+            document.getElementById('lotForm').reset();
+            document.getElementById('lotId').value = '';
+            document.getElementById('lotDate').value = new Date().toISOString().split('T')[0];
+            openModal('lotModal');
+        }
+
+        function editLot(id) {
+            const lot = state.lots.find(l => l.id === id);
+            if (!lot) return;
+            document.getElementById('lotId').value = lot.id;
+            document.getElementById('lotName').value = lot.name;
+            document.getElementById('lotDate').value = lot.date;
+            document.getElementById('lotApp').value = lot.app || '';
+            document.getElementById('lotCost').value = lot.cost;
+            document.getElementById('lotCards').value = lot.totalCards;
+            document.getElementById('lotNotes').value = lot.notes || '';
+            openModal('lotModal');
+        }
+
+        function saveLot(e) {
+            e.preventDefault();
+            const id = document.getElementById('lotId').value;
+            const lotData = {
+                name: document.getElementById('lotName').value.trim(),
+                date: document.getElementById('lotDate').value,
+                app: document.getElementById('lotApp').value.trim(),
+                cost: parseFloat(document.getElementById('lotCost').value),
+                totalCards: parseInt(document.getElementById('lotCards').value, 10),
+                notes: document.getElementById('lotNotes').value.trim()
+            };
+
+            if (id) {
+                const idx = state.lots.findIndex(l => l.id === id);
+                if (idx !== -1) {
+                    state.lots[idx] = { ...state.lots[idx], ...lotData };
+                }
+            } else {
+                state.lots.unshift({
+                    id: Date.now().toString(),
+                    ...lotData,
+                    sales: []
+                });
+            }
+
+            saveData();
+            closeModal('lotModal');
+            renderAll();
+            showToast(translations[state.lang].savedToast);
+        }
+
+        function deleteLot(id) {
+            state.lots = state.lots.filter(l => l.id !== id);
+            state.expandedLots.delete(id);
+            saveData();
+            renderAll();
+            showToast(translations[state.lang].deletedToast);
+        }
+
+        // Sale CRUD
+        function openSaleModal(lotId) {
+            const lot = state.lots.find(l => l.id === lotId);
+            if (!lot) return;
+            const m = calcLotMetrics(lot);
+            document.getElementById('saleForm').reset();
+            document.getElementById('saleLotId').value = lotId;
+            document.getElementById('saleDate').value = new Date().toISOString().split('T')[0];
+            const saleCardsInput = document.getElementById('saleCards');
+            saleCardsInput.max = m.cardsInStock;
+            saleCardsInput.placeholder = `Maks: ${m.cardsInStock}`;
+            openModal('saleModal');
+        }
+
+        function saveSale(e) {
+            e.preventDefault();
+            const lotId = document.getElementById('saleLotId').value;
+            const lot = state.lots.find(l => l.id === lotId);
+            if (!lot) return;
+
+            const cardsToSell = parseInt(document.getElementById('saleCards').value, 10);
+            const m = calcLotMetrics(lot);
+
+            // Prevent selling more cards than remaining stock
+            if (cardsToSell > m.cardsInStock) {
+                showToast(`${translations[state.lang].exceedStockToast} ${m.cardsInStock}`);
+                return;
+            }
+
+            lot.sales.push({
+                id: 's' + Date.now(),
+                buyer: document.getElementById('buyerName').value.trim(),
+                price: parseFloat(document.getElementById('salePrice').value),
+                cards: cardsToSell,
+                date: document.getElementById('saleDate').value,
+                note: document.getElementById('saleNote').value.trim()
+            });
+
+            saveData();
+            closeModal('saleModal');
+            renderAll();
+            showToast(translations[state.lang].savedToast);
+        }
+
+        function deleteSale(lotId, saleId) {
+            const lot = state.lots.find(l => l.id === lotId);
+            if (!lot) return;
+            lot.sales = lot.sales.filter(s => s.id !== saleId);
+            saveData();
+            renderAll();
+            showToast(translations[state.lang].deletedToast);
+        }
+
+        // Settings CRUD
+        function openSettingsModal() {
+            document.getElementById('settingTitle').value = state.settings.mainTitle;
+            document.getElementById('settingUsername').value = state.settings.username;
+            document.getElementById('settingPassword').value = state.settings.password;
+            document.getElementById('settingSheetUrl').value = state.sheetUrl || '';
+            const resultEl = document.getElementById('testConnectionResult');
+            if (resultEl) resultEl.classList.add('hidden');
+            openModal('settingsModal');
+        }
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('settingPassword');
+            const icon = document.getElementById('pwEyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        function saveSettings(e) {
+            e.preventDefault();
+            state.settings = {
+                mainTitle: document.getElementById('settingTitle').value.trim(),
+                username: document.getElementById('settingUsername').value.trim(),
+                password: document.getElementById('settingPassword').value
+            };
+            state.sheetUrl = document.getElementById('settingSheetUrl').value.trim();
+            saveData();
+            setSyncStatus(state.sheetUrl ? 'synced' : 'local');
+            closeModal('settingsModal');
+            renderAll();
+            showToast(translations[state.lang].savedToast);
+        }
+
+        // --- INIT ---
+        window.onload = function() {
+            applyLanguage();
+            updateSortButtonsUI();
+            renderAll();
+            if (state.sheetUrl) {
+                localStorage.setItem('tcg_sheet_url', state.sheetUrl);
+                syncFromGoogleSheet(false);
+            } else {
+                setSyncStatus('local');
+            }
+        };
+    </script>
+</body>
+</html>
